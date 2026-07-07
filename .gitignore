@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# CDK
+cdk/cdk.out/
+cdk/.venv/
+
+# AWS credentials (NEVER commit)
+.aws/
+*.pem
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp files
+*.tmp
+*.xlsx.tmp
+
+# Streamlit
+frontend/.streamlit/
+
+# Données sources (trop volumineuses pour git)
+# Uploader séparément vers S3
+*.csv
+*.xlsx

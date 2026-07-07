@@ -1,0 +1,163 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Choose Paris Budget Arbitrage API",
+    "description": "Action group pour l'agent Bedrock d'arbitrage budgétaire Choose Paris Region. Expose 3 actions interrogeant la table Athena market_scores.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/get_score": {
+      "post": {
+        "operationId": "getScore",
+        "summary": "Récupère le score de valeur incrémentale d'un marché émetteur",
+        "description": "Retourne le score composite, la décomposition en 4 facteurs (valeur unitaire, momentum, sensibilité événementielle, résilience COVID), le niveau de confiance basé sur le nombre de données en secret statistique, et les métadonnées de traçabilité.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["marche"],
+                "properties": {
+                  "marche": {
+                    "type": "string",
+                    "description": "Nom du marché émetteur (pays). Exemples : Allemagne, États-Unis, Corée du Sud, Japon, Royaume-Uni, Chine"
+                  },
+                  "annee": {
+                    "type": "integer",
+                    "description": "Année de référence (2014-2025). Si non spécifiée, retourne la dernière année disponible.",
+                    "minimum": 2014,
+                    "maximum": 2025
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Score et décomposition retournés avec succès",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "marche": { "type": "string" },
+                    "annee": { "type": "integer" },
+                    "score_composite": { "type": "number" },
+                    "composantes": {
+                      "type": "object",
+                      "properties": {
+                        "valeur_unitaire": { "type": "number" },
+                        "momentum": { "type": "number" },
+                        "sensibilite_event": { "type": "number" },
+                        "resilience_covid": { "type": "number" }
+                      }
+                    },
+                    "confiance": { "type": "string", "enum": ["haute", "faible"] },
+                    "avertissement_confiance": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/simulate_reallocation": {
+      "post": {
+        "operationId": "simulateReallocation",
+        "summary": "Simule l'impact d'une variation budgétaire sur un marché",
+        "description": "Calcule l'effet marginal estimé d'une augmentation ou diminution de budget sur le score du marché. Tient compte du rendement décroissant (atténuation si le momentum est déjà élevé). ATTENTION : la projection est un proxy corrélationnel, pas une causalité prouvée.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["marche", "delta_pct"],
+                "properties": {
+                  "marche": {
+                    "type": "string",
+                    "description": "Nom du marché émetteur (pays)"
+                  },
+                  "delta_pct": {
+                    "type": "number",
+                    "description": "Variation budgétaire en pourcentage. Positif = augmentation, négatif = diminution. Exemple : 20 pour +20%, -15 pour -15%.",
+                    "minimum": -100,
+                    "maximum": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Simulation retournée avec disclaimer causalité",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "marche": { "type": "string" },
+                    "delta_pct": { "type": "number" },
+                    "score_actuel": { "type": "number" },
+                    "score_projete": { "type": "number" },
+                    "delta_score": { "type": "number" },
+                    "rendement_decroissant": { "type": "boolean" },
+                    "facteur_limitant": { "type": "string" },
+                    "disclaimer": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/explain_score": {
+      "post": {
+        "operationId": "explainScore",
+        "summary": "Explique et justifie le score d'un marché",
+        "description": "Retourne la décomposition détaillée des 4 facteurs avec pour chacun : valeur numérique, formule de calcul, source de données, période couverte, et interprétation textuelle. Inclut un avertissement si la confiance est faible et un rappel méthodologique.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["marche"],
+                "properties": {
+                  "marche": {
+                    "type": "string",
+                    "description": "Nom du marché émetteur (pays)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Explication détaillée du score",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "marche": { "type": "string" },
+                    "score_composite": { "type": "number" },
+                    "decomposition": { "type": "array" },
+                    "confiance": { "type": "string" },
+                    "methodologie": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
